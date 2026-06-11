@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse Statistique — Parasitologie-Mycologie (2019–2025)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #06060b;
+            --bg-card: #0f1018;
+            --bg-card-hover: #161825;
+            --border: #1e2035;
+            --fg: #e8e9f0;
+            --muted: #6b6f8a;
+            --accent: #f0a500;
+            --accent-dim: rgba(240, 165, 0, 0.12);
+            --critique: #ef4444;
+            --critique-dim: rgba(239, 68, 68, 0.1);
+            --important: #f97316;
+            --important-dim: rgba(249, 115, 22, 0.1);
+            --connaitre: #38bdf8;
+            --connaitre-dim: rgba(56, 189, 248, 0.1);
+            --success: #22c55e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--fg);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Arrière-plan atmosphérique */
+        .bg-atmosphere {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .bg-atmosphere::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            left: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(240,165,0,0.06) 0%, transparent 70%);
+            animation: floatBlob 20s ease-in-out infinite;
+        }
+        .bg-atmosphere::after {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            right: -15%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(239,68,68,0.04) 0%, transparent 70%);
+            animation: floatBlob 25s ease-in-out infinite reverse;
+        }
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, -30px) scale(1.05); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+        }
+
+        /* Grille de fond subtile */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Cartes */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(240, 165, 0, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        /* Stat counter animation */
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 2.5rem;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--accent), #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Badge catégorie */
+        .badge-critique {
+            background: var(--critique-dim);
+            color: var(--critique);
+            border: 1px solid rgba(239,68,68,0.2);
+        }
+        .badge-important {
+            background: var(--important-dim);
+            color: var(--important);
+            border: 1px solid rgba(249,115,22,0.2);
+        }
+        .badge-connaitre {
+            background: var(--connaitre-dim);
+            color: var(--connaitre);
+            border: 1px solid rgba(56,189,248,0.2);
+        }
+
+        /* Tableau */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .data-table thead th {
+            background: rgba(240,165,0,0.05);
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+        }
+        .data-table thead th:hover {
+            color: var(--accent);
+        }
+        .data-table thead th:first-child { border-radius: 12px 0 0 0; }
+        .data-table thead th:last-child { border-radius: 0 12px 0 0; }
+        .data-table tbody tr {
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+        .data-table tbody tr:hover {
+            background: rgba(240,165,0,0.03);
+        }
+        .data-table tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(30,32,53,0.6);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        /* Barre de fréquence inline */
+        .freq-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.05);
+            overflow: hidden;
+            min-width: 100px;
+        }
+        .freq-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Boutons filtre */
+        .filter-btn {
+            padding: 8px 20px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .filter-btn:hover {
+            border-color: var(--accent);
+            color: var(--fg);
+        }
+        .filter-btn.active {
+            background: var(--accent-dim);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Recherche */
+        .search-input {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px 12px 44px;
+            color: var(--fg);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            width: 100%;
+            transition: border-color 0.25s, box-shadow 0.25s;
+            outline: none;
+        }
+        .search-input::placeholder { color: var(--muted); }
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(240,165,0,0.1);
+        }
+
+        /* Tooltip personnalisé */
+        .custom-tooltip {
+            position: fixed;
+            z-index: 100;
+            background: #1a1c2e;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.15s;
+            font-size: 0.85rem;
+            max-width: 300px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+        }
+        .custom-tooltip.visible { opacity: 1; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+        /* Animation d'entrée */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .modal-overlay.open .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Pulse animation pour les points critiques */
+        @keyframes pulse-dot {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+        }
+        .pulse-critique { animation: pulse-dot 2s infinite; }
+
+        /* Tabs */
+        .tab-btn {
+            padding: 10px 24px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .tab-btn:hover { color: var(--fg); }
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Course tag */
+        .course-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            white-space: nowrap;
+        }
+        .course-tag.uncertain {
+            border-style: dashed;
+            opacity: 0.7;
+        }
+
+        /* Sort indicator */
+        .sort-icon { font-size: 0.7rem; margin-left: 4px; opacity: 0.4; }
+        .sort-icon.active { opacity: 1; color: var(--accent); }
+
+        /* Mini sparkline container */
+        .sparkline-container {
+            width: 80px;
+            height: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .stat-value { font-size: 1.8rem; }
+            .data-table { font-size: 0.8rem; }
+            .data-table thead th, .data-table tbody td { padding: 10px 8px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-atmosphere"></div>
+    <div class="bg-grid"></div>
+
+    <div class="content-wrapper">
+        <!-- En-tête -->
+        <header class="border-b border-[var(--border)] backdrop-blur-md bg-[var(--bg)]/80 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[var(--accent-dim)] border border-[rgba(240,165,0,0.2)] flex items-center justify-center">
+                        <i class="fas fa-microscope text-[var(--accent)]"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-lg leading-tight">ParaMyco Analytics</h1>
+                        <p class="text-xs text-[var(--muted)]">Parasitologie-Mycologie 2019–2025</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="exportBtn" class="filter-btn text-sm flex items-center gap-2" aria-label="Exporter les données">
+                        <i class="fas fa-download text-xs"></i>
+                        <span class="hidden sm:inline">Export</span>
+                    </button>
+                    <button id="themeToggle" class="w-10 h-10 rounded-xl border border-[var(--border)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] hover:border-[var(--accent)] transition-all" aria-label="Basculer le thème">
+                        <i class="fas fa-sun"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-6 py-10">
+            <!-- Hero Stats -->
+            <section class="fade-up mb-12">
+                <div class="mb-8">
+                    <h2 class="font-display text-4xl sm:text-5xl font-bold mb-3 leading-tight">
+                        Analyse Statistique des<br>
+                        <span style="background: linear-gradient(135deg, var(--accent), #fbbf24, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Epreuves d'Examens</span>
+                    </h2>
+                    <p class="text-[var(--muted)] text-lg max-w-2xl">Hierarchisation strategique pour la revision — Donnees compilees sur 7 annees d'examens de Parasitologie-Mycologie.</p>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="card p-6">
+                        <div class="text-[var(--muted)] text-sm mb-2 flex items-center gap-2">
+                            <i class="fas fa-clipboard-list text-xs"></i> Sujets evalues
+                        </div>
+                        <div class="stat-value" data-target="27">0</div>
+                    </div>
+                    <div class="card p-6">
+                        <div class="text-[var(--muted)] text-sm mb-2 flex items-center gap-2">
+                            <i class="fas fa-fire text-xs text-[var(--critique)]"></i> Critiques
+                        </div>
+                        <div class="stat-value" data-target="22" style="background: linear-gradient(135deg, var(--critique), #f97316); -webkit-background-clip: text; background-clip: text;">0</div>
+                    </div>
+                    <div class="card p-6">
+                        <div class="text-[var(--muted)] text-sm mb-2 flex items-center gap-2">
+                            <i class="fas fa-book text-xs"></i> Cours couverts
+                        </div>
+                        <div class="stat-value" data-target="13">0</div>
+                    </div>
+                    <div class="card p-6">
+                        <div class="text-[var(--muted)] text-sm mb-2 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-xs"></i> Questions / an
+                        </div>
+                        <div class="stat-value" data-target="21">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filtres principaux -->
+            <section class="fade-up mb-8">
+                <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div class="flex flex-wrap gap-2" id="categoryFilters" role="group" aria-label="Filtrer par catégorie">
+                        <button class="filter-btn active" data-filter="all">Tous (27)</button>
+                        <button class="filter-btn" data-filter="CRITIQUE"><span class="inline-block w-2 h-2 rounded-full bg-[var(--critique)] mr-1"></span> Critiques (22)</button>
+                        <button class="filter-btn" data-filter="IMPORTANT"><span class="inline-block w-2 h-2 rounded-full bg-[var(--important)] mr-1"></span> Importants (4)</button>
+                        <button class="filter-btn" data-filter="À CONNAÎTRE"><span class="inline-block w-2 h-2 rounded-full bg-[var(--connaitre)] mr-1"></span> A connaitre (2)</button>
+                    </div>
+                    <div class="relative w-full sm:w-72">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] text-sm"></i>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Rechercher un sujet, un cours..." aria-label="Rechercher">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Graphiques principaux -->
+            <section class="fade-up mb-10">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Line Chart - Tendances par année -->
+                    <div class="card p-6 lg:col-span-2">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h3 class="font-display font-semibold text-lg">Tendances par Annee</h3>
+                                <p class="text-[var(--muted)] text-sm mt-1">Evolution des sujets les plus frequents (top 6)</p>
+                            </div>
+                            <div class="flex gap-1">
+                                <button class="tab-btn active" data-chart-type="line">Ligne</button>
+                                <button class="tab-btn" data-chart-type="bar">Barres</button>
+                            </div>
+                        </div>
+                        <div style="height: 340px; position: relative;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- Donut - Répartition catégories -->
+                    <div class="card p-6">
+                        <h3 class="font-display font-semibold text-lg mb-1">Repartition par Categorie</h3>
+                        <p class="text-[var(--muted)] text-sm mb-6">Proportion des questions</p>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                        <div class="mt-4 space-y-2" id="categoryLegend"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Deuxième rangée de graphiques -->
+            <section class="fade-up mb-10">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Bar chart - Fréquence globale -->
+                    <div class="card p-6">
+                        <h3 class="font-display font-semibold text-lg mb-1">Frequence Globale des Sujets</h3>
+                        <p class="text-[var(--muted)] text-sm mb-6">Classement par nombre d'apparitions</p>
+                        <div style="height: 400px; position: relative; overflow-y: auto;" id="barChartContainer">
+                            <canvas id="freqChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- Par type de question + Par cours -->
+                    <div class="card p-6">
+                        <div class="flex gap-1 mb-6 border-b border-[var(--border)]">
+                            <button class="tab-btn active" data-secondary-tab="type">Par Type</button>
+                            <button class="tab-btn" data-secondary-tab="course">Par Cours</button>
+                        </div>
+                        <div id="typePanel" style="height: 380px; position: relative;">
+                            <canvas id="typeChart"></canvas>
+                        </div>
+                        <div id="coursePanel" style="height: 380px; position: relative; display: none;">
+                            <canvas id="courseChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tableau interactif -->
+            <section class="fade-up mb-10">
+                <div class="card overflow-hidden">
+                    <div class="p-6 pb-4 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-semibold text-lg">Tableau Complet des Sujets</h3>
+                            <p class="text-[var(--muted)] text-sm mt-1" id="tableCount">27 sujets affiches</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="typeFilterBtn" class="filter-btn text-xs" data-type-filter="all">
+                                <i class="fas fa-filter mr-1"></i> Type: Tous
+                            </button>
+                        </div>
+                    </div>
+                    <div style="max-height: 700px; overflow-y: auto;" class="px-6 pb-6">
+                        <table class="data-table" id="dataTable">
+                            <thead>
+                                <tr>
+                                    <th data-sort="freq" style="width: 80px;">
+                                        Freq <i class="fas fa-sort sort-icon active"></i>
+                                    </th>
+                                    <th data-sort="category" style="width: 120px;">
+                                        Categorie <i class="fas fa-sort sort-icon"></i>
+                                    </th>
+                                    <th data-sort="subject">Sujet evalue</th>
+                                    <th data-sort="type" style="width: 130px;">Type</th>
+                                    <th data-sort="course">Cours correspondant</th>
+                                    <th style="width: 120px;">Tendance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Carte stratégique de révision -->
+            <section class="fade-up mb-10">
+                <h3 class="font-display font-semibold text-xl mb-2">Carte Strategique de Revision</h3>
+                <p class="text-[var(--muted)] text-sm mb-6">Cliquez sur une carte pour voir les details. Taille proportionnelle a la frequence.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="strategyCards"></div>
+            </section>
+
+            <!-- Heatmap cours x année -->
+            <section class="fade-up mb-10">
+                <div class="card p-6">
+                    <h3 class="font-display font-semibold text-lg mb-1">Carte de Chaleur — Cours x Annee</h3>
+                    <p class="text-[var(--muted)] text-sm mb-6">Intensite des evaluations par cours et par annee</p>
+                    <div id="heatmapContainer" style="overflow-x: auto;"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="border-t border-[var(--border)] py-8 text-center text-[var(--muted)] text-sm">
+            <p>Analyse statistique genere a partir des epreuves 2019–2025 — Parasitologie-Mycologie</p>
+            <p class="mt-1 text-xs opacity-60">Les parasites sans correspondance certaine sont marques d'un asterisque</p>
+        </footer>
+    </div>
+
+    <!-- Modal détail -->
+    <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <div class="flex items-start justify-between mb-6">
+                <div>
+                    <div id="modalBadge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-3"></div>
+                    <h3 id="modalTitle" class="font-display font-bold text-xl"></h3>
+                </div>
+                <button id="modalClose" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--fg)] transition-colors" aria-label="Fermer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="modalBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="custom-tooltip" id="tooltip"></div>
+
+    <script>
+        // ===== DONNÉES COMPLÈTES =====
+        const examData = [
+            { freq: 23, category: "CRITIQUE", subject: "Toxoplasmose de la femme enceinte (Serodiagnostic, datation, IA et conduite a tenir)", type: "Cas clinique", course: "Toxoplasme et Toxoplasmose", uncertain: false, yearly: [3, 3, 4, 3, 4, 3, 3] },
+            { freq: 16, category: "CRITIQUE", subject: "Toxoplasmose congenitale (Diagnostic antenatal et prise en charge du nouveau-ne)", type: "Cas clinique", course: "Toxoplasme et Toxoplasmose", uncertain: false, yearly: [2, 2, 3, 2, 2, 2, 3] },
+            { freq: 8, category: "CRITIQUE", subject: "Epidemiologie, cycle et premunition palustre", type: "QCM direct", course: "Le Paludisme (Malaria)", uncertain: false, yearly: [1, 1, 1, 2, 1, 1, 1] },
+            { freq: 8, category: "CRITIQUE", subject: "Modes de contamination et cycle du Toxoplasme", type: "QCM direct", course: "Toxoplasme et Toxoplasmose", uncertain: false, yearly: [1, 1, 1, 1, 2, 1, 1] },
+            { freq: 7, category: "CRITIQUE", subject: "Clinique, diagnostic et formes graves de la Toxoplasmose (immunocompetent/immunodeprime)", type: "QCM direct", course: "Toxoplasme et Toxoplasmose", uncertain: false, yearly: [1, 1, 1, 1, 1, 1, 1] },
+            { freq: 7, category: "CRITIQUE", subject: "Distomatoses hepatiques (Fasciola hepatica)", type: "QCM direct", course: "Douves et Distomatoses", uncertain: false, yearly: [0, 1, 1, 1, 1, 1, 2] },
+            { freq: 6, category: "CRITIQUE", subject: "Diagnostic parasitologique et biologique du Paludisme (Frottis, Goutte epaisse, TDR)", type: "Cas clinique / QCM", course: "Le Paludisme (Malaria)", uncertain: false, yearly: [1, 1, 1, 1, 1, 1, 0] },
+            { freq: 6, category: "CRITIQUE", subject: "Diagnostic et manifestations des Amoeboses (intestinale et hepatique)", type: "QCM direct", course: "Amibes et Amoebose", uncertain: false, yearly: [1, 0, 1, 1, 1, 1, 1] },
+            { freq: 6, category: "CRITIQUE", subject: "Ectoparasitoses : Poux (Pediculose, Phthirose)", type: "QCM direct", course: "Ectoparasites et Ectoparasitoses", uncertain: false, yearly: [0, 1, 1, 1, 1, 1, 1] },
+            { freq: 6, category: "CRITIQUE", subject: "Echinococcose kystique (Hydatidose) et alveolaire", type: "QCM direct", course: "Echinococcose", uncertain: true, yearly: [1, 1, 1, 1, 1, 0, 1] },
+            { freq: 6, category: "CRITIQUE", subject: "Candidoses cutaneo-muqueuses (Vulvo-vaginale, Intertrigos)", type: "Cas clinique / QCM", course: "Candida et Candidoses", uncertain: false, yearly: [1, 1, 1, 1, 1, 0, 1] },
+            { freq: 5, category: "CRITIQUE", subject: "Clinique et traitement du Paludisme (Access simple et access pernicieux)", type: "Cas clinique", course: "Le Paludisme (Malaria)", uncertain: false, yearly: [1, 1, 0, 1, 1, 1, 0] },
+            { freq: 5, category: "CRITIQUE", subject: "Ectoparasitoses : Gale humaine (Scabiose)", type: "QCM direct", course: "Ectoparasites et Ectoparasitoses", uncertain: false, yearly: [0, 1, 1, 1, 0, 1, 1] },
+            { freq: 5, category: "CRITIQUE", subject: "Clinique et diagnostic de la Leishmaniose viscerale (Kala-Azar)", type: "QCM direct", course: "Les Leishmanioses", uncertain: false, yearly: [0, 1, 1, 1, 1, 1, 0] },
+            { freq: 5, category: "CRITIQUE", subject: "Formes cliniques des Leishmanioses cutanees et cutaneo-muqueuses", type: "QCM direct", course: "Les Leishmanioses", uncertain: false, yearly: [1, 0, 1, 1, 1, 0, 1] },
+            { freq: 5, category: "CRITIQUE", subject: "Pathologies a Amibes Libres (Meningo-encephalite, Keratite)", type: "QCM direct", course: "Les Amibes Libres", uncertain: false, yearly: [0, 0, 1, 1, 1, 1, 1] },
+            { freq: 5, category: "CRITIQUE", subject: "Nematodoses Per-Os (Ascaridiose, Oxyurose, Trichocephalose)", type: "QCM direct", course: "Nematodoses a Transmission Per-Os", uncertain: false, yearly: [1, 1, 1, 0, 1, 0, 1] },
+            { freq: 5, category: "CRITIQUE", subject: "Flagelles intestinaux et urogenitaux (Giardiase, Trichomonose)", type: "QCM direct", course: "Flagelles intestinaux", uncertain: true, yearly: [1, 1, 0, 1, 1, 1, 0] },
+            { freq: 4, category: "CRITIQUE", subject: "Candida et Candidoses : Generalites et agents fongiques", type: "QCM direct", course: "Candida et Candidoses", uncertain: false, yearly: [1, 1, 0, 1, 0, 1, 0] },
+            { freq: 4, category: "CRITIQUE", subject: "Cryptococcose et ses manifestations neuro-meningees", type: "QCM direct", course: "Cryptococcus et Cryptococcoses", uncertain: false, yearly: [0, 1, 1, 0, 1, 1, 0] },
+            { freq: 4, category: "CRITIQUE", subject: "Aspergillose pulmonaire invasive et Aspergillomes", type: "Cas clinique / QCM", course: "Aspergillus et Aspergilloses", uncertain: false, yearly: [0, 1, 0, 1, 1, 0, 1] },
+            { freq: 4, category: "CRITIQUE", subject: "Pneumocystose (Pneumocystis jirovecii) : Clinique et diagnostic", type: "QCM direct", course: "Pneumocystose", uncertain: false, yearly: [0, 0, 1, 1, 1, 0, 1] },
+            { freq: 4, category: "CRITIQUE", subject: "Teignes du cuir chevelu et Dermatophyties cutanees", type: "QCM direct", course: "Dermatophytes", uncertain: false, yearly: [1, 0, 1, 1, 0, 1, 0] },
+            { freq: 3, category: "IMPORTANT", subject: "Candidoses profondes et septicemies a Candida", type: "QCM direct", course: "Candida et Candidoses", uncertain: false, yearly: [0, 1, 0, 1, 0, 1, 0] },
+            { freq: 3, category: "IMPORTANT", subject: "Onyxis fongiques (Diagnostic differentiel Candida vs Dermatophytes)", type: "QCM direct", course: "Dermatophytes", uncertain: false, yearly: [0, 0, 1, 0, 1, 1, 0] },
+            { freq: 3, category: "IMPORTANT", subject: "Cestodes intestinaux adultes et larvaires (Taenia, Sparganose)", type: "QCM direct", course: "Cestodes", uncertain: true, yearly: [1, 0, 0, 1, 0, 0, 1] },
+            { freq: 3, category: "IMPORTANT", subject: "Nematodoses a transmission transcutanee (Ankylostomose, Anguillulose)", type: "QCM direct", course: "Nematodoses transcutanees", uncertain: true, yearly: [0, 1, 0, 0, 1, 0, 1] },
+            { freq: 3, category: "IMPORTANT", subject: "Trypanosomoses (Maladie du Sommeil, Maladie de Chagas)", type: "QCM direct", course: "Trypanosomoses", uncertain: true, yearly: [0, 0, 1, 1, 0, 1, 0] },
+            { freq: 2, category: "À CONNAÎTRE", subject: "Malassezioses (Pityriasis versicolor)", type: "QCM direct", course: "Infections a Malassezia (Malassezioses)", uncertain: false, yearly: [0, 0, 1, 0, 0, 1, 0] },
+            { freq: 2, category: "À CONNAÎTRE", subject: "Balantidiose (Balantidium coli)", type: "QCM direct", course: "Balantidiose", uncertain: true, yearly: [0, 1, 0, 0, 0, 0, 1] },
+        ];
+
+        const years = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+        // ===== ÉTAT GLOBAL =====
+        let activeFilter = 'all';
+        let searchQuery = '';
+        let sortColumn = 'freq';
+        let sortAsc = false;
+        let typeFilter = 'all';
+        let trendChartType = 'line';
+
+        // ===== UTILITAIRES =====
+        function getFilteredData() {
+            return examData.filter(d => {
+                const catMatch = activeFilter === 'all' || d.category === activeFilter;
+                const searchMatch = !searchQuery ||
+                    d.subject.toLowerCase().includes(searchQuery) ||
+                    d.course.toLowerCase().includes(searchQuery) ||
+                    d.type.toLowerCase().includes(searchQuery);
+                const typeMatch = typeFilter === 'all' || d.type === typeFilter;
+                return catMatch && searchMatch && typeMatch;
+            });
+        }
+
+        function getCategoryClass(cat) {
+            if (cat === 'CRITIQUE') return 'badge-critique';
+            if (cat === 'IMPORTANT') return 'badge-important';
+            return 'badge-connaitre';
+        }
+
+        function getCategoryColor(cat) {
+            if (cat === 'CRITIQUE') return '#ef4444';
+            if (cat === 'IMPORTANT') return '#f97316';
+            return '#38bdf8';
+        }
+
+        function getFreqColor(freq) {
+            if (freq >= 10) return '#ef4444';
+            if (freq >= 7) return '#f97316';
+            if (freq >= 5) return '#f0a500';
+            if (freq >= 4) return '#eab308';
+            return '#6b6f8a';
+        }
+
+        // ===== COMPTEURS ANIMÉS =====
+        function animateCounters() {
+            document.querySelectorAll('.stat-value').forEach(el => {
+                const target = parseInt(el.dataset.target);
+                let current = 0;
+                const step = Math.max(1, Math.floor(target / 40));
+                const interval = setInterval(() => {
+                    current += step;
+                    if (current >= target) {
+                        current = target;
+                        clearInterval(interval);
+                    }
+                    el.textContent = current;
+                }, 30);
+            });
+        }
+
+        // ===== GRAPHIQUE DE TENDANCE (Ligne/Barre) =====
+        let trendChart;
+        function createTrendChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            const top6 = [...examData].sort((a, b) => b.freq - a.freq).slice(0, 6);
+            const colors = ['#f0a500', '#ef4444', '#22c55e', '#38bdf8', '#a855f7', '#f97316'];
+
+            if (trendChart) trendChart.destroy();
+
+            const datasets = top6.map((d, i) => ({
+                label: d.subject.length > 40 ? d.subject.substring(0, 40) + '...' : d.subject,
+                data: d.yearly,
+                borderColor: colors[i],
+                backgroundColor: trendChartType === 'bar' ? colors[i] + '80' : colors[i] + '10',
+                borderWidth: trendChartType === 'line' ? 2.5 : 0,
+                pointRadius: trendChartType === 'line' ? 4 : 0,
+                pointHoverRadius: trendChartType === 'line' ? 7 : 0,
+                pointBackgroundColor: colors[i],
+                pointBorderColor: '#0f1018',
+                pointBorderWidth: 2,
+                fill: trendChartType === 'line',
+                tension: 0.35,
+                borderRadius: trendChartType === 'bar' ? 6 : 0,
+                type: trendChartType,
+            }));
+
+            trendChart = new Chart(ctx, {
+                type: trendChartType,
+                data: { labels: years, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#6b6f8a',
+                                font: { family: 'Space Grotesk', size: 11 },
+                                boxWidth: 12,
+                                boxHeight: 3,
+                                padding: 16,
+                                usePointStyle: false,
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1c2e',
+                            borderColor: '#1e2035',
+                            borderWidth: 1,
+                            titleColor: '#e8e9f0',
+                            bodyColor: '#6b6f8a',
+                            titleFont: { family: 'Space Grotesk', weight: '600' },
+                            bodyFont: { family: 'Space Grotesk' },
+                            padding: 12,
+                            cornerRadius: 10,
+                            displayColors: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            boxPadding: 4,
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false },
+                            ticks: { color: '#6b6f8a', font: { family: 'JetBrains Mono', size: 12 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false },
+                            ticks: {
+                                color: '#6b6f8a',
+                                font: { family: 'JetBrains Mono', size: 11 },
+                                stepSize: 1,
+                                callback: v => Number.isInteger(v) ? v : ''
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ===== GRAPHIQUE DONUT =====
+        let categoryChart;
+        function createCategoryChart() {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            const cats = { CRITIQUE: 0, IMPORTANT: 0, 'À CONNAÎTRE': 0 };
+            examData.forEach(d => cats[d.category] += d.freq);
+            const total = Object.values(cats).reduce((a, b) => a + b, 0);
+
+            if (categoryChart) categoryChart.destroy();
+
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(cats),
+                    datasets: [{
+                        data: Object.values(cats),
+                        backgroundColor: ['#ef4444', '#f97316', '#38bdf8'],
+                        borderColor: '#0f1018',
+                        borderWidth: 3,
+                        hoverOffset: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1c2e',
+                            borderColor: '#1e2035',
+                            borderWidth: 1,
+                            titleColor: '#e8e9f0',
+                            bodyColor: '#6b6f8a',
+                            titleFont: { family: 'Space Grotesk', weight: '600' },
+                            bodyFont: { family: 'Space Grotesk' },
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: ctx => `${ctx.parsed} questions (${((ctx.parsed / total) * 100).toFixed(1)}%)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Légende personnalisée
+            const legendEl = document.getElementById('categoryLegend');
+            const catLabels = { CRITIQUE: 'Critique', IMPORTANT: 'Important', 'À CONNAÎTRE': 'A connaitre' };
+            const catColors = { CRITIQUE: '#ef4444', IMPORTANT: '#f97316', 'À CONNAÎTRE': '#38bdf8' };
+            legendEl.innerHTML = Object.entries(cats).map(([k, v]) => `
+                <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 rounded-sm" style="background: ${catColors[k]}"></div>
+                        <span class="text-[var(--muted)]">${catLabels[k]}</span>
+                    </div>
+                    <span class="font-mono font-semibold" style="color: ${catColors[k]}">${v} <span class="text-[var(--muted)] font-normal text-xs">(${((v / total) * 100).toFixed(0)}%)</span></span>
+                </div>
+            `).join('');
+        }
+
+        // ===== GRAPHIQUE BARRES FRÉQUENCE =====
+        let freqChart;
+        function createFreqChart() {
+            const ctx = document.getElementById('freqChart').getContext('2d');
+            const sorted = [...getFilteredData()].sort((a, b) => b.freq - a.freq);
+            const maxFreq = Math.max(...examData.map(d => d.freq));
+
+            if (freqChart) freqChart.destroy();
+
+            freqChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(d => d.subject.length > 50 ? d.subject.substring(0, 50) + '...' : d.subject),
+                    datasets: [{
+                        data: sorted.map(d => d.freq),
+                        backgroundColor: sorted.map(d => getCategoryColor(d.category) + '60'),
+                        borderColor: sorted.map(d => getCategoryColor(d.category)),
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1c2e',
+                            borderColor: '#1e2035',
+                            borderWidth: 1,
+                            titleColor: '#e8e9f0',
+                            bodyColor: '#6b6f8a',
+                            titleFont: { family: 'Space Grotesk', weight: '600' },
+                            bodyFont: { family: 'Space Grotesk' },
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                title: ctx => examData[examData.findIndex(d => d.subject.startsWith(ctx[0].label.substring(0, 20)))].subject,
+                                label: ctx => `${ctx.parsed.x} apparition(s) — ${getFilteredData().find(d => d.subject.startsWith(ctx.label.substring(0, 20)))?.category || ''}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.03)', drawBorder: false },
+                            ticks: { color: '#6b6f8a', font: { family: 'JetBrains Mono', size: 11 }, stepSize: 5 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#6b6f8a', font: { family: 'Space Grotesk', size: 10 }, padding: 8 }
+                        }
+                    }
+                }
+            });
+
+            // Ajuster la hauteur du conteneur
+            const container = document.getElementById('barChartContainer');
+            const h = Math.max(400, sorted.length * 38);
+            container.style.height = h + 'px';
+            freqChart.resize();
+        }
+
+        // ===== GRAPHIQUE TYPE DE QUESTION =====
+        let typeChart, courseChart;
+        function createTypeChart() {
+            const ctx = document.getElementById('typeChart').getContext('2d');
+            const types = {};
+            getFilteredData().forEach(d => {
+                types[d.type] = (types[d.type] || 0) + d.freq;
+            });
+
+            if (typeChart) typeChart.destroy();
+
+            const sortedTypes = Object.entries(types).sort((a, b) => b[1] - a[1]);
+            const typeColors = ['#f0a500', '#ef4444', '#22c55e'];
+
+            typeChart = new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: sortedTypes.map(t => t[0]),
+                    datasets: [{
+                        data: sortedTypes.map(t => t[1]),
+                        backgroundColor: typeColors.slice(0, sortedTypes.length).map(c => c + '50'),
+                        borderColor: typeColors.slice(0, sortedTypes.length),
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#6b6f8a', font: { family: 'Space Grotesk', size: 11 }, padding: 16, boxWidth: 12, boxHeight: 12, borderRadius: 3, useBorderRadius: true }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1c2e', borderColor: '#1e2035', borderWidth: 1,
+                            titleColor: '#e8e9f0', bodyColor: '#6b6f8a',
+                            titleFont: { family: 'Space Grotesk', weight: '600' },
+                            bodyFont: { family: 'Space Grotesk' },
+                            padding: 12, cornerRadius: 10,
+                        }
+                    },
+                    scales: { r: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { display: false } } }
+                }
+            });
+        }
+
+        function createCourseChart() {
+            const ctx = document.getElementById('courseChart').getContext('2d');
+            const courses = {};
+            getFilteredData().forEach(d => {
+                const label = d.uncertain ? d.course + ' *' : d.course;
+                courses[label] = (courses[label] || 0) + d.freq;
+            });
+
+            if (courseChart) courseChart.destroy();
+
+            const sorted = Object.entries(courses).sort((a, b) => b[1] - a[1]).slice(0, 12);
+            const colorScale = i => {
+                const hues = [40, 0, 160, 200, 270, 320, 80, 240, 300, 120, 20, 340];
+                return `hsl(${hues[i % hues.length]}, 70%, 55%)`;
+            };
+
+            courseChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(c => c[0].length > 30 ? c[0].substring(0, 30) + '...' : c[0]),
+                    datasets: [{
+                        data: sorted.map(c => c[1]),
+                        backgroundColor: sorted.map((_, i) => colorScale(i) + '50'),
+                        borderColor: sorted.map((_, i) => colorScale(i)),
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1c2e', borderColor: '#1e2035', borderWidth: 1,
+                            titleColor: '#e8e9f0', bodyColor: '#6b6f8a',
+                            titleFont: { family: 'Space Grotesk', weight: '600' },
+                            bodyFont: { family: 'Space Grotesk' },
+                            padding: 12, cornerRadius: 10,
+                            callbacks: { label: ctx => `${ctx.parsed.x} questions` }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#6b6f8a', font: { family: 'JetBrains Mono', size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: '#6b6f8a', font: { family: 'Space Grotesk', size: 10 }, padding: 6 } }
+                    }
+                }
+            });
+        }
+
+        // ===== TABLEAU INTERACTIF =====
+        function renderTable() {
+            let data = getFilteredData();
+            data.sort((a, b) => {
+                let va, vb;
+                if (sortColumn === 'freq') { va = a.freq; vb = b.freq; }
+                else if (sortColumn === 'category') { va = a.category; vb = b.category; }
+                else if (sortColumn === 'subject') { va = a.subject; vb = b.subject; }
+                else if (sortColumn === 'type') { va = a.type; vb = b.type; }
+                else if (sortColumn === 'course') { va = a.course; vb = b.course; }
+                else { va = a.freq; vb = b.freq; }
+
+                if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+                return sortAsc ? va - vb : vb - va;
+            });
+
+            const tbody = document.getElementById('tableBody');
+            const maxFreq = Math.max(...examData.map(d => d.freq));
+
+            tbody.innerHTML = data.map((d, idx) => {
+                const pct = (d.freq / maxFreq * 100).toFixed(0);
+                const sparkId = 'spark_' + idx;
+                return `
+                <tr data-idx="${examData.indexOf(d)}" tabindex="0" role="button" aria-label="Voir les details de ${d.subject}">
+                    <td>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-sm" style="color: ${getFreqColor(d.freq)}">${d.freq}x</span>
+                            <div class="freq-bar">
+                                <div class="freq-bar-fill" style="width: ${pct}%; background: ${getFreqColor(d.freq)};"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="${getCategoryClass(d.category)} text-xs px-2.5 py-1 rounded-full font-semibold inline-block">${d.category === 'À CONNAÎTRE' ? 'A CONNAITRE' : d.category}</span></td>
+                    <td class="font-medium" style="max-width: 320px;">${d.subject}</td>
+                    <td><span class="text-[var(--muted)] text-sm">${d.type}</span></td>
+                    <td><span class="course-tag ${d.uncertain ? 'uncertain' : ''}">${d.uncertain ? '* ' : ''}${d.course}</span></td>
+                    <td><canvas id="${sparkId}" width="80" height="30" class="sparkline-container"></canvas></td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('tableCount').textContent = `${data.length} sujet${data.length > 1 ? 's' : ''} affiche${data.length > 1 ? 's' : ''}`;
+
+            // Dessiner les sparklines
+            data.forEach((d, idx) => {
+                const sparkId = 'spark_' + idx;
+                const canvas = document.getElementById(sparkId);
+                if (!canvas) return;
+                const sctx = canvas.getContext('2d');
+                const w = canvas.width, h = canvas.height;
+                const max = Math.max(...d.yearly, 1);
+                const pts = d.yearly.map((v, i) => ({
+                    x: (i / (d.yearly.length - 1)) * w,
+                    y: h - 4 - (v / max) * (h - 8)
+                }));
+
+                sctx.clearRect(0, 0, w, h);
+
+                // Remplissage
+                sctx.beginPath();
+                sctx.moveTo(pts[0].x, pts[0].y);
+                pts.slice(1).forEach(p => sctx.lineTo(p.x, p.y));
+                sctx.lineTo(w, h);
+                sctx.lineTo(0, h);
+                sctx.closePath();
+                const grad = sctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, getCategoryColor(d.category) + '30');
+                grad.addColorStop(1, getCategoryColor(d.category) + '00');
+                sctx.fillStyle = grad;
+                sctx.fill();
+
+                // Ligne
+                sctx.beginPath();
+                sctx.moveTo(pts[0].x, pts[0].y);
+                pts.slice(1).forEach(p => sctx.lineTo(p.x, p.y));
+                sctx.strokeStyle = getCategoryColor(d.category);
+                sctx.lineWidth = 1.5;
+                sctx.stroke();
+
+                // Points
+                pts.forEach(p => {
+                    sctx.beginPath();
+                    sctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                    sctx.fillStyle = getCategoryColor(d.category);
+                    sctx.fill();
+                });
+            });
+
+            // Clic sur les lignes
+            tbody.querySelectorAll('tr').forEach(tr => {
+                tr.addEventListener('click', () => openModal(parseInt(tr.dataset.idx)));
+                tr.addEventListener('keydown', e => { if (e.key === 'Enter') openModal(parseInt(tr.dataset.idx)); });
+            });
+        }
+
+        // ===== CARTES STRATÉGIQUES =====
+        function renderStrategyCards() {
+            const container = document.getElementById('strategyCards');
+            const top = [...getFilteredData()].sort((a, b) => b.freq - a.freq).slice(0, 12);
+
+            container.innerHTML = top.map((d, i) => {
+                const size = Math.max(1, d.freq / 5);
+                const globalIdx = examData.indexOf(d);
+                return `
+                <div class="card p-5 cursor-pointer group" data-idx="${globalIdx}" tabindex="0" role="button" aria-label="Details: ${d.subject}" style="border-left: 3px solid ${getCategoryColor(d.category)}">
+                    <div class="flex items-start justify-between mb-3">
+                        <span class="${getCategoryClass(d.category)} text-xs px-2.5 py-1 rounded-full font-semibold">${d.category === 'À CONNAÎTRE' ? 'A CONNAITRE' : d.category}</span>
+                        <span class="font-mono font-bold text-lg" style="color: ${getFreqColor(d.freq)}">${d.freq}x</span>
+                    </div>
+                    <h4 class="font-display font-semibold text-sm leading-snug mb-3 group-hover:text-[var(--accent)] transition-colors">${d.subject}</h4>
+                    <div class="flex items-center justify-between">
+                        <span class="course-tag text-xs ${d.uncertain ? 'uncertain' : ''}">${d.course}</span>
+                        <span class="text-xs text-[var(--muted)]">${d.type}</span>
+                    </div>
+                    <div class="mt-3 freq-bar">
+                        <div class="freq-bar-fill" style="width: ${(d.freq / 23 * 100).toFixed(0)}%; background: ${getCategoryColor(d.category)};"></div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            container.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('click', () => openModal(parseInt(card.dataset.idx)));
+                card.addEventListener('keydown', e => { if (e.key === 'Enter') openModal(parseInt(card.dataset.idx)); });
+            });
+        }
+
+        // ===== HEATMAP =====
+        function renderHeatmap() {
+            const container = document.getElementById('heatmapContainer');
+            // Agréger par cours et par année
+            const courseMap = {};
+            examData.forEach(d => {
+                const label = d.uncertain ? d.course + ' *' : d.course;
+                if (!courseMap[label]) courseMap[label] = new Array(7).fill(0);
+                d.yearly.forEach((v, i) => courseMap[label][i] += v);
+            });
+
+            const courses = Object.entries(courseMap).sort((a, b) => b[1].reduce((s, v) => s + v, 0) - a[1].reduce((s, v) => s + v, 0));
+            const maxVal = Math.max(...courses.map(c => Math.max(...c[1])));
+
+            let html = `<table style="border-collapse: separate; border-spacing: 3px; width: 100%;">`;
+            html += `<thead><tr><th style="text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.75rem; font-weight: 600;">COURS</th>`;
+            years.forEach(y => {
+                html += `<th style="padding: 8px 6px; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: center;">${y}</th>`;
+            });
+            html += `<th style="padding: 8px 6px; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: center;">TOTAL</th></tr></thead><tbody>`;
+
+            courses.forEach(([name, vals]) => {
+                const total = vals.reduce((s, v) => s + v, 0);
+                html += `<tr><td style="padding: 8px 12px; font-size: 0.82rem; color: var(--fg); white-space: nowrap;">${name}</td>`;
+                vals.forEach(v => {
+                    const intensity = v / maxVal;
+                    const bg = v === 0 ? 'rgba(255,255,255,0.02)' : `rgba(240, 165, 0, ${0.1 + intensity * 0.7})`;
+                    const textColor = intensity > 0.5 ? '#fff' : 'var(--muted)';
+                    html += `<td style="padding: 10px 6px; text-align: center; background: ${bg}; border-radius: 6px; font-size: 0.82rem; font-weight: 600; color: ${textColor}; font-family: 'JetBrains Mono', monospace; min-width: 50px; cursor: default; transition: transform 0.15s;" onmouseenter="this.style.transform='scale(1.1)'" onmouseleave="this.style.transform='scale(1)'">${v || '-'}</td>`;
+                });
+                html += `<td style="padding: 8px 6px; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace;">${total}</td></tr>`;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        // ===== MODAL =====
+        function openModal(idx) {
+            const d = examData[idx];
+            if (!d) return;
+            const modal = document.getElementById('detailModal');
+            const badge = document.getElementById('modalBadge');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+
+            badge.className = `${getCategoryClass(d.category)} text-xs px-3 py-1 rounded-full font-semibold`;
+            badge.textContent = d.category === 'À CONNAÎTRE' ? 'A CONNAITRE' : d.category;
+            title.textContent = d.subject;
+
+            const maxFreq = Math.max(...examData.map(x => x.freq));
+            const rank = [...examData].sort((a, b) => b.freq - a.freq).findIndex(x => x.subject === d.subject) + 1;
+
+            body.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-[rgba(255,255,255,0.02)] rounded-xl p-4 border border-[var(--border)]">
+                        <div class="text-[var(--muted)] text-xs mb-1">Frequence</div>
+                        <div class="font-mono font-bold text-2xl" style="color: ${getFreqColor(d.freq)}">${d.freq}x</div>
+                    </div>
+                    <div class="bg-[rgba(255,255,255,0.02)] rounded-xl p-4 border border-[var(--border)]">
+                        <div class="text-[var(--muted)] text-xs mb-1">Rang</div>
+                        <div class="font-mono font-bold text-2xl text-[var(--fg)]">#${rank} / ${examData.length}</div>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[var(--muted)] text-xs mb-2">PROGRESSION PAR ANNEE</div>
+                    <div style="height: 140px; position: relative;">
+                        <canvas id="modalSparkline"></canvas>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-[rgba(255,255,255,0.02)] rounded-xl p-4 border border-[var(--border)]">
+                        <div class="text-[var(--muted)] text-xs mb-1">Type de question</div>
+                        <div class="font-medium text-sm mt-1">${d.type}</div>
+                    </div>
+                    <div class="bg-[rgba(255,255,255,0.02)] rounded-xl p-4 border border-[var(--border)]">
+                        <div class="text-[var(--muted)] text-xs mb-1">Cours correspondant</div>
+                        <div class="font-medium text-sm mt-1">${d.uncertain ? '* ' : ''}${d.course}</div>
+                        ${d.uncertain ? '<div class="text-xs text-[var(--important)] mt-1">Correspondance incertaine</div>' : ''}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[var(--muted)] text-xs mb-2">POIDS RELATIF</div>
+                    <div class="freq-bar" style="height: 10px; border-radius: 5px;">
+                        <div class="freq-bar-fill" style="width: ${(d.freq / maxFreq * 100).toFixed(0)}%; background: ${getCategoryColor(d.category)}; border-radius: 5px; height: 100%;"></div>
+                    </div>
+                    <div class="flex justify-between mt-1 text-xs text-[var(--muted)]">
+                        <span>0</span>
+                        <span>${(d.freq / maxFreq * 100).toFixed(0)}% du maximum</span>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.add('open');
+
+            // Dessiner le sparkline du modal
+            setTimeout(() => {
+                const canvas = document.getElementById('modalSparkline');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width * 2;
+                canvas.height = rect.height * 2;
+                ctx.scale(2, 2);
+                const w = rect.width, h = rect.height;
+                const max = Math.max(...d.yearly, 1);
+                const pts = d.yearly.map((v, i) => ({
+                    x: 30 + (i / (d.yearly.length - 1)) * (w - 60),
+                    y: h - 20 - (v / max) * (h - 40)
+                }));
+
+                // Grille
+                ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 4; i++) {
+                    const y = 10 + (i / 3) * (h - 30);
+                    ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(w - 30, y); ctx.stroke();
+                }
+
+                // Remplissage
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.lineTo(w - 30, h - 20);
+                ctx.lineTo(30, h - 20);
+                ctx.closePath();
+                const grad = ctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, getCategoryColor(d.category) + '30');
+                grad.addColorStop(1, getCategoryColor(d.category) + '00');
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Ligne
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.strokeStyle = getCategoryColor(d.category);
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Points et labels
+                pts.forEach((p, i) => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    ctx.fillStyle = getCategoryColor(d.category);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#0f1018';
+                    ctx.fill();
+
+                    // Valeur au-dessus
+                    ctx.fillStyle = '#e8e9f0';
+                    ctx.font = '600 11px "JetBrains Mono"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(d.yearly[i], p.x, p.y - 10);
+
+                    // Année en dessous
+                    ctx.fillStyle = '#6b6f8a';
+                    ctx.font = '10px "JetBrains Mono"';
+                    ctx.fillText(years[i], p.x, h - 4);
+                });
+            }, 50);
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('open');
+        }
+
+        // ===== EXPORT CSV =====
+        function exportCSV() {
+            const headers = ['Frequence', 'Categorie', 'Sujet', 'Type', 'Cours', 'Incertitude', ...years.map(String)];
+            const rows = examData.map(d => [
+                d.freq, d.category, `"${d.subject}"`, `"${d.type}"`, `"${d.course}"`, d.uncertain ? 'Oui' : 'Non', ...d.yearly
+            ]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'parasitologie_mycologie_stats.csv';
+            link.click();
+        }
+
+        // ===== ÉVÉNEMENTS =====
+        function initEvents() {
+            // Filtres catégorie
+            document.querySelectorAll('#categoryFilters .filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#categoryFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    activeFilter = btn.dataset.filter;
+                    refreshFilteredViews();
+                });
+            });
+
+            // Recherche
+            document.getElementById('searchInput').addEventListener('input', e => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                refreshFilteredViews();
+            });
+
+            // Tri tableau
+            document.querySelectorAll('.data-table thead th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const col = th.dataset.sort;
+                    if (sortColumn === col) sortAsc = !sortAsc;
+                    else { sortColumn = col; sortAsc = col === 'subject' || col === 'course' || col === 'type' || col === 'category'; }
+
+                    document.querySelectorAll('.data-table thead .sort-icon').forEach(si => {
+                        si.classList.remove('active');
+                        si.className = si.className.replace(/fa-sort-\w+/, 'fa-sort');
+                    });
+                    const icon = th.querySelector('.sort-icon');
+                    if (icon) {
+                        icon.classList.add('active');
+                        icon.className = icon.className.replace(/fa-sort(-up|-down)?/, sortAsc ? 'fa-sort-up' : 'fa-sort-down');
+                    }
+
+                    renderTable();
+                });
+            });
+
+            // Filtre type
+            const types = [...new Set(examData.map(d => d.type))];
+            let typeIdx = 0;
+            const typeCycle = ['all', ...types];
+            document.getElementById('typeFilterBtn').addEventListener('click', () => {
+                typeIdx = (typeIdx + 1) % typeCycle.length;
+                typeFilter = typeCycle[typeIdx];
+                const label = typeFilter === 'all' ? 'Tous' : typeFilter;
+                document.getElementById('typeFilterBtn').innerHTML = `<i class="fas fa-filter mr-1"></i> Type: ${label}`;
+                refreshFilteredViews();
+            });
+
+            // Tabs type de graphique tendance
+            document.querySelectorAll('[data-chart-type]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-chart-type]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    trendChartType = btn.dataset.chartType;
+                    createTrendChart();
+                });
+            });
+
+            // Tabs secondaires
+            document.querySelectorAll('[data-secondary-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-secondary-tab]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const tab = btn.dataset.secondaryTab;
+                    document.getElementById('typePanel').style.display = tab === 'type' ? 'block' : 'none';
+                    document.getElementById('coursePanel').style.display = tab === 'course' ? 'block' : 'none';
+                });
+            });
+
+            // Modal
+            document.getElementById('modalClose').addEventListener('click', closeModal);
+            document.getElementById('detailModal').addEventListener('click', e => {
+                if (e.target === e.currentTarget) closeModal();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') closeModal();
+            });
+
+            // Export
+            document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+            // Scroll reveal
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+            document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+        }
+
+        function refreshFilteredViews() {
+            renderTable();
+            createFreqChart();
+            createTypeChart();
+            createCourseChart();
+            renderStrategyCards();
+        }
+
+        // ===== INITIALISATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            createTrendChart();
+            createCategoryChart();
+            createFreqChart();
+            createTypeChart();
+            createCourseChart();
+            renderTable();
+            renderStrategyCards();
+            renderHeatmap();
+            initEvents();
+
+            // Lancer les compteurs après un court délai
+            setTimeout(animateCounters, 300);
+        });
+    </script>
+</body>
+  </html>
